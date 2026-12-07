@@ -12,6 +12,8 @@ in-memory conversation state or persistent SQLite-backed chat history.
 - Persistent chat history with SQLite
 - Saved-chat selection and transcript restoration from the sidebar
 - Support for local Ollama models and Google Gemini
+- Agentic tool calling for web search, calculations, stock prices, and weather
+- Live tool-progress indicators without exposing tool inputs or outputs
 - Environment-based model configuration
 
 ## Requirements
@@ -66,6 +68,20 @@ uv run streamlit run app.py
 Its conversation history is available only while the Python process remains
 running.
 
+## Run the tool-enabled chatbot
+
+The tool-enabled application persists conversations in SQLite and lets the
+model choose from Tavily web search, a calculator, Alpha Vantage stock quotes,
+and OpenWeather current conditions:
+
+```bash
+uv run streamlit run app_tools.py
+```
+
+Add the API keys for the tools you intend to use to `.env`. The calculator
+does not require a key. While a tool runs, the interface shows a readable
+progress status and then streams the model's final answer.
+
 ## Environment variables
 
 | Variable | Purpose |
@@ -76,6 +92,9 @@ running.
 | `OLLAMA_API_KEY` | Optional credential for an authenticated Ollama-compatible server |
 | `GOOGLE_API_KEY` | Required when `get_llm("gemini")` is selected |
 | `OPENAI_API_KEY` | Reserved for an OpenAI-backed model configuration |
+| `TAVILY_API_KEY` | Required for Tavily web search in the tool-enabled chatbot |
+| `ALPHA_VANTAGE_API_KEY` | Required for stock-price lookups |
+| `OPENWEATHER_API_KEY` | Required for current-weather lookups |
 
 Never commit `.env` or real API keys. `sample.env` contains placeholders that
 are safe to copy.
@@ -94,10 +113,12 @@ uv run python tests/cli_chat.py
 .
 ├── agentic_chatbot_backend.py    # In-memory LangGraph workflow
 ├── agentic_chatbot_db_backend.py # SQLite-backed LangGraph workflow
+├── agentic_chatbot_tool_backend.py # SQLite workflow with agent tools
 ├── app.py                        # In-memory Streamlit chat interface
 ├── app_db.py                     # Persistent Streamlit chat interface
+├── app_tools.py                  # Tool-enabled Streamlit chat interface
 ├── db/                           # Local SQLite data (created at runtime)
-├── research/                     # Research notebook and experiments
+├── research/                     # Workflow and tool-calling notebooks
 ├── tests/
 │   └── cli_chat.py               # Command-line streaming example
 ├── pyproject.toml                # Project metadata and dependencies
