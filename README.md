@@ -1,14 +1,16 @@
 # Agentic Chatbot
 
 A streaming chatbot built with LangGraph, LangChain, Ollama, and Streamlit. The
-LangGraph workflow keeps conversation state in memory and streams model output
-to the browser as it is generated.
+LangGraph workflow streams model output to the browser and supports either
+in-memory conversation state or persistent SQLite-backed chat history.
 
 ## Features
 
 - Streaming responses in a Streamlit chat interface
 - Conversation memory using LangGraph checkpoints
 - Separate conversation threads for each new chat
+- Persistent chat history with SQLite
+- Saved-chat selection and transcript restoration from the sidebar
 - Support for local Ollama models and Google Gemini
 - Environment-based model configuration
 
@@ -32,30 +34,44 @@ to the browser as it is generated.
    cp sample.env .env
    ```
 
-3. Set `QWEN_MODEL` in `.env` to a model installed in Ollama. The sample
-   configuration uses `qwen3.5:4b`.
+3. Set `OLLAMA_MODEL` in `.env` to a model installed in Ollama. The persistent
+   application uses this variable and the sample configuration uses
+   `llama3.2:3b`.
 
 4. Download the configured model if it is not already installed:
 
    ```bash
-   ollama pull qwen3.5:4b
+   ollama pull llama3.2:3b
    ```
 
-5. Make sure Ollama is running, then start the Streamlit application:
+5. Make sure Ollama is running, then start the persistent Streamlit
+   application:
 
    ```bash
-   uv run streamlit run app.py
+   uv run streamlit run app_db.py
    ```
 
 Open the local URL printed by Streamlit, normally
 `http://localhost:8501`.
 
+The persistent application creates `db/chatbot.db` automatically. Database
+files are local runtime data and are excluded from Git.
+
+To run the original in-memory version instead:
+
+```bash
+uv run streamlit run app.py
+```
+
+Its conversation history is available only while the Python process remains
+running.
+
 ## Environment variables
 
 | Variable | Purpose |
 | --- | --- |
-| `QWEN_MODEL` | Ollama model used by the chatbot's current default configuration |
-| `OLLAMA_MODEL` | Alternative Ollama model used when `get_llm("ollama")` is selected |
+| `QWEN_MODEL` | Ollama model used by the in-memory application |
+| `OLLAMA_MODEL` | Ollama model used by the persistent SQLite application |
 | `OLLAMA_BASE_URL` | Ollama server URL; defaults to the local Ollama service |
 | `OLLAMA_API_KEY` | Optional credential for an authenticated Ollama-compatible server |
 | `GOOGLE_API_KEY` | Required when `get_llm("gemini")` is selected |
@@ -69,25 +85,31 @@ are safe to copy.
 The command-line example streams a sample response using the compiled graph:
 
 ```bash
-uv run python test.py
+uv run python tests/cli_chat.py
 ```
 
 ## Project structure
 
 ```text
 .
-├── agentic_chatbot_backend.py  # Model selection and LangGraph workflow
-├── app.py                      # Streamlit chat interface
-├── test.py                     # Command-line streaming example
-├── research/                   # Research notebook and experiments
-├── pyproject.toml              # Project metadata and dependencies
-├── sample.env                  # Environment variable template
-└── uv.lock                     # Reproducible dependency lockfile
+├── agentic_chatbot_backend.py    # In-memory LangGraph workflow
+├── agentic_chatbot_db_backend.py # SQLite-backed LangGraph workflow
+├── app.py                        # In-memory Streamlit chat interface
+├── app_db.py                     # Persistent Streamlit chat interface
+├── db/                           # Local SQLite data (created at runtime)
+├── research/                     # Research notebook and experiments
+├── tests/
+│   └── cli_chat.py               # Command-line streaming example
+├── pyproject.toml                # Project metadata and dependencies
+├── sample.env                    # Environment variable template
+└── uv.lock                       # Reproducible dependency lockfile
 ```
 
 ## Notes
 
-The included `MemorySaver` stores checkpoints in the running Python process.
-Conversation history is therefore reset when the application restarts. Use a
-persistent LangGraph checkpointer before deploying the application where chat
-history must survive restarts.
+`app.py` uses `MemorySaver`, so its checkpoints reset when the application
+process stops. `app_db.py` uses `SqliteSaver`, stores checkpoints in
+`db/chatbot.db`, and can restore saved threads after an application restart.
+
+The SQLite backend resolves the database path relative to the project module,
+so it does not depend on the directory from which Streamlit is launched.

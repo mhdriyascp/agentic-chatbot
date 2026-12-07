@@ -38,3 +38,8 @@ dist/
 
 # Logs
 *.log
+
+# Local chatbot state
+db/*.db
+db/*.db-shm
+db/*.db-wal
