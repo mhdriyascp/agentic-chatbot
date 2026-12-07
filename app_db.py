@@ -30,7 +30,10 @@ def stream_reply(prompt: str, thread_id: str) -> Iterator[str]:
     """Yield text chunks from the chat node as the model generates them."""
     for chunk, metadata in chatbot.stream(
         {"messages": [HumanMessage(content=prompt)]},
-        config={"configurable": {"thread_id": thread_id}},
+        config={
+            "configurable": {"thread_id": thread_id},
+            # "run_name": "agentic-chatbot",
+        },
         stream_mode="messages",
     ):
         # Only display output from the node that produces the chat reply.

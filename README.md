@@ -34,14 +34,14 @@ in-memory conversation state or persistent SQLite-backed chat history.
    cp sample.env .env
    ```
 
-3. Set `OLLAMA_MODEL` in `.env` to a model installed in Ollama. The persistent
-   application uses this variable and the sample configuration uses
-   `llama3.2:3b`.
+3. Set `QWEN_MODEL` in `.env` to a model installed in Ollama. Both Streamlit
+   applications currently use this variable, and the sample configuration uses
+   `qwen3.5:4b`.
 
 4. Download the configured model if it is not already installed:
 
    ```bash
-   ollama pull llama3.2:3b
+   ollama pull qwen3.5:4b
    ```
 
 5. Make sure Ollama is running, then start the persistent Streamlit
@@ -70,8 +70,8 @@ running.
 
 | Variable | Purpose |
 | --- | --- |
-| `QWEN_MODEL` | Ollama model used by the in-memory application |
-| `OLLAMA_MODEL` | Ollama model used by the persistent SQLite application |
+| `QWEN_MODEL` | Ollama model currently used by both Streamlit applications |
+| `OLLAMA_MODEL` | Alternative Ollama model used when `get_llm("ollama")` is selected |
 | `OLLAMA_BASE_URL` | Ollama server URL; defaults to the local Ollama service |
 | `OLLAMA_API_KEY` | Optional credential for an authenticated Ollama-compatible server |
 | `GOOGLE_API_KEY` | Required when `get_llm("gemini")` is selected |
@@ -113,3 +113,7 @@ process stops. `app_db.py` uses `SqliteSaver`, stores checkpoints in
 
 The SQLite backend resolves the database path relative to the project module,
 so it does not depend on the directory from which Streamlit is launched.
+
+The streaming configuration in `app_db.py` also includes an optional commented
+`run_name` entry. Uncomment it when a stable run label is needed for LangChain
+or LangGraph tracing.

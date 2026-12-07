@@ -46,7 +46,7 @@ def get_llm(model_name: str = "ollama", temperature: float = 0.0):
     else:
         raise ValueError(f"Unsupported model_name: {model_name}. Supported values are 'ollama', 'qwen', and 'gemini'.")
 
-llm_model = get_llm(model_name="ollama", temperature=0.0)
+llm_model = get_llm(model_name="qwen", temperature=0.0)
 
 
 class ChatState(TypedDict):
