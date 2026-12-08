@@ -43,3 +43,7 @@ dist/
 db/*.db
 db/*.db-shm
 db/*.db-wal
+
+# Generated RAG vector indexes
+faiss_db/
+research/faiss_index/
