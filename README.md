@@ -17,6 +17,9 @@ in-memory conversation state or persistent SQLite-backed chat history.
 - PDF attachments and retrieval-augmented generation (RAG) with FAISS
 - ChatGPT-style document attachments in the message composer
 - Automatic saved-chat titles based on the first user message
+- Human-in-the-loop approval for sensitive tool actions
+- Inline Approve/Decline controls backed by durable LangGraph interrupts
+- Editable HITL and RAG learning diagrams in Excalidraw format
 - Environment-based model configuration
 
 ## Requirements
@@ -40,7 +43,7 @@ in-memory conversation state or persistent SQLite-backed chat history.
    ```
 
 3. Set `QWEN_MODEL` in `.env` to a model installed in Ollama. The persistent,
-   tool-enabled, and RAG applications use this variable, and the sample
+   tool-enabled, RAG, and HITL applications use this variable, and the sample
    configuration uses `qwen3.5:4b`.
 
 4. Download the configured model if it is not already installed:
@@ -112,11 +115,49 @@ existing local index. Generated files under `faiss_db/` are runtime data and
 are excluded from Git. PDFs must contain extractable text; scanned image-only
 documents require OCR before upload.
 
+## Run the HITL chatbot
+
+The HITL application extends the RAG and tool-enabled workflow with a human
+approval boundary for the simulated `purchase_stock` tool:
+
+```bash
+uv run streamlit run app_hitl.py
+```
+
+For example, enter:
+
+```text
+Buy 10 shares of Apple.
+```
+
+Qwen converts Apple to the `AAPL` symbol and calls `purchase_stock` with a
+quantity of `10`. Before the tool returns a result, LangGraph calls
+`interrupt()` and persists the exact workflow state. The interface then:
+
+1. Displays the requested tool, stock symbol, and quantity.
+2. Disables new chat messages while the workflow is paused.
+3. Provides explicit **Approve** and **Decline** controls.
+4. Resumes the same thread with `Command(resume=...)` after the decision.
+5. Streams the final assistant response and retains pending approvals across
+   Streamlit reruns or saved-chat navigation.
+
+The stock purchase is a learning simulation and does not place a real trade.
+Only `app_hitl.py` renders the approval interface; the RAG and tool-only apps do
+not expose HITL controls.
+
+## Learning diagrams
+
+Open `HITL.excalidraw` and `RAG.excalidraw` with Excalidraw or a compatible
+editor. They provide editable visual references for lifecycle, architecture,
+code patterns, examples, failure modes, security controls, evaluation, and
+production checklists. The accompanying research notebooks demonstrate the
+same concepts in executable LangGraph examples.
+
 ## Environment variables
 
 | Variable | Purpose |
 | --- | --- |
-| `QWEN_MODEL` | Ollama model currently used by both Streamlit applications |
+| `QWEN_MODEL` | Ollama model used by the persistent tool, RAG, and HITL applications |
 | `OLLAMA_MODEL` | Alternative Ollama model used when `get_llm("ollama")` is selected |
 | `OLLAMA_BASE_URL` | Ollama server URL; defaults to the local Ollama service |
 | `OLLAMA_API_KEY` | Optional credential for an authenticated Ollama-compatible server |
@@ -145,14 +186,19 @@ uv run python tests/cli_chat.py
 ├── agentic_chatbot_db_backend.py # SQLite-backed LangGraph workflow
 ├── agentic_chatbot_tool_backend.py # SQLite workflow with agent tools
 ├── agentic_chatbot_rag_backend.py # Tool workflow with PDF retrieval
+├── agentic_chatbot_hitl_backend.py # RAG/tool workflow with human approval
 ├── app.py                        # In-memory Streamlit chat interface
 ├── app_db.py                     # Persistent Streamlit chat interface
 ├── app_tools.py                  # Tool-enabled Streamlit chat interface
 ├── app_rag.py                    # PDF attachment and RAG chat interface
+├── app_hitl.py                   # HITL approval and resume interface
+├── HITL.excalidraw               # Editable HITL learning guide
+├── RAG.excalidraw                # Editable RAG learning guide
 ├── db/                           # Local SQLite data (created at runtime)
 ├── faiss_db/                     # Generated local vector index (ignored)
 ├── pdf/                          # Sample PDF used by the RAG notebook
-├── research/                     # Workflow, tool, and RAG notebooks
+├── research/                     # Workflow, tool, RAG, and HITL notebooks
+├── scripts/                      # Reproducible learning-diagram generator
 ├── tests/
 │   └── cli_chat.py               # Command-line streaming example
 ├── pyproject.toml                # Project metadata and dependencies
